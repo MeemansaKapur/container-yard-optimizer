@@ -1,0 +1,1 @@
+{"config": {"w_sink": 0, "w_reloc": 0, "w_same": 0, "w_height": 0, "w_gap": 0}, "rpr": 0.6339, "reshuffles": 6470, "violations": 0, "errors": 0, "sec": 54.97, "internal": {"placements": 10385, "fallbacks": 0, "ghost_arrivals": 1333, "overdue_initial": 0, "resyncs": 0}, "truck_mult": 0.955}

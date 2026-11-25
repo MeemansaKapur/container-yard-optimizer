@@ -1,0 +1,27 @@
+test_group_pass (tests.test_my_strategy.TestBeliefUpdates.test_group_pass)
+A LOAD of group g finishes earlier groups and sharpens the rate. ... ok
+test_parse_ts_is_utc (tests.test_my_strategy.TestBeliefUpdates.test_parse_ts_is_utc) ... ok
+test_remaining_visits (tests.test_my_strategy.TestBeliefUpdates.test_remaining_visits) ... ok
+test_truck_multiplier (tests.test_my_strategy.TestBeliefUpdates.test_truck_multiplier) ... ok
+test_window_end_moves_box_on (tests.test_my_strategy.TestBeliefUpdates.test_window_end_moves_box_on) ... ok
+test_fit_refuses_test_set (tests.test_my_strategy.TestFit.test_fit_refuses_test_set) ... ok
+test_complementarity (tests.test_my_strategy.TestPairEngine.test_complementarity)
+With tail = 0.5, P(b before x) + P(x before b) = 1 exactly. ... ok
+test_ghosts (tests.test_my_strategy.TestPairEngine.test_ghosts) ... ok
+test_probabilities_in_range (tests.test_my_strategy.TestPairEngine.test_probabilities_in_range) ... ok
+test_same_visit_order (tests.test_my_strategy.TestPairEngine.test_same_visit_order)
+At a shared visit, the earlier load group goes first. ... ok
+test_each_weight_is_used (tests.test_my_strategy.TestStrategy.test_each_weight_is_used)
+Changing any cost weight changes some decision (no dead knobs). ... ok
+test_fallback_on_error (tests.test_my_strategy.TestStrategy.test_fallback_on_error) ... ok
+test_no_lookahead (tests.test_my_strategy.TestStrategy.test_no_lookahead)
+Decisions on a prefix equal the same decisions in a longer run. ... ok
+test_sink_matches_simulator (tests.test_my_strategy.TestStrategy.test_sink_matches_simulator)
+The strategy's landing stack is the simulator's relocation slot. ... ok
+test_unknown_config_key_rejected (tests.test_my_strategy.TestStrategy.test_unknown_config_key_rejected) ... ok
+test_valid_and_mirror_in_sync (tests.test_my_strategy.TestStrategy.test_valid_and_mirror_in_sync) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 26.797s
+
+OK

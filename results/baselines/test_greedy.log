@@ -1,0 +1,31 @@
+Loading yard layout from data/yard_layout.json...
+Loading initial state from data/test/initial_state.json...
+Loading events from data/test/events.jsonl...
+  19,508 events loaded
+  4,978 containers in initial state
+Using strategy: src.baseline_greedy.GreedyStrategy
+
+Running simulation...
+
+============================================================
+SIMULATION RESULTS
+============================================================
+  Events processed:       19,508
+    Placements:           9,861
+    Retrievals:           9,647
+  Total reshuffles:       7,416
+  Reshuffles/retrieval:   0.7687
+  Retrievals w/ reshuf:   4,325 (44.8%)
+  Max reshuffles (single):3
+  Constraint violations:  0
+  Placement failures:     0
+  Errors:                 0
+  Final yard count:       5,985
+  Elapsed time:           2.17s
+------------------------------------------------------------
+  SCORE — Reshuffles:     1.3 / 30
+  SCORE — Violations:     10.0 / 10
+  QUANTITATIVE TOTAL:     11.3 / 40
+============================================================
+
+Results saved to results/baselines/test_greedy.json

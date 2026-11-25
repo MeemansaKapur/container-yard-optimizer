@@ -1,0 +1,41 @@
+Loading yard layout from data/yard_layout.json...
+Loading initial state from data/train/initial_state.json...
+Loading events from data/train/events.jsonl...
+  20,592 events loaded
+  4,800 containers in initial state
+Using strategy: solution.my_strategy.MyStrategy
+
+Running simulation...
+  Processed 2000 events (2.2s) | reshuffles=296 | yard=5379
+  Processed 4000 events (4.8s) | reshuffles=608 | yard=6236
+  Processed 6000 events (7.0s) | reshuffles=1061 | yard=6342
+  Processed 8000 events (9.9s) | reshuffles=1503 | yard=6730
+  Processed 10000 events (12.5s) | reshuffles=1964 | yard=6877
+  Processed 12000 events (15.3s) | reshuffles=2658 | yard=6717
+  Processed 14000 events (19.4s) | reshuffles=3542 | yard=6806
+  Processed 16000 events (22.1s) | reshuffles=4353 | yard=6645
+  Processed 18000 events (25.9s) | reshuffles=5099 | yard=6763
+  Processed 20000 events (28.7s) | reshuffles=5964 | yard=6161
+
+============================================================
+SIMULATION RESULTS
+============================================================
+  Events processed:       20,592
+    Placements:           10,385
+    Retrievals:           10,207
+  Total reshuffles:       6,066
+  Reshuffles/retrieval:   0.5943
+  Retrievals w/ reshuf:   3,668 (35.9%)
+  Max reshuffles (single):4
+  Constraint violations:  0
+  Placement failures:     0
+  Errors:                 0
+  Final yard count:       6,311
+  Elapsed time:           29.69s
+------------------------------------------------------------
+  SCORE — Reshuffles:     8.8 / 30
+  SCORE — Violations:     10.0 / 10
+  QUANTITATIVE TOTAL:     18.8 / 40
+============================================================
+
+Results saved to results/train_results.json

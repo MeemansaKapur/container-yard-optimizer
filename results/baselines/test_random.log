@@ -1,0 +1,31 @@
+Loading yard layout from data/yard_layout.json...
+Loading initial state from data/test/initial_state.json...
+Loading events from data/test/events.jsonl...
+  19,508 events loaded
+  4,978 containers in initial state
+Using strategy: src.baseline_random.RandomStrategy
+
+Running simulation...
+
+============================================================
+SIMULATION RESULTS
+============================================================
+  Events processed:       19,508
+    Placements:           9,861
+    Retrievals:           9,647
+  Total reshuffles:       8,164
+  Reshuffles/retrieval:   0.8463
+  Retrievals w/ reshuf:   4,451 (46.1%)
+  Max reshuffles (single):4
+  Constraint violations:  0
+  Placement failures:     0
+  Errors:                 0
+  Final yard count:       5,985
+  Elapsed time:           0.58s
+------------------------------------------------------------
+  SCORE — Reshuffles:     0.0 / 30
+  SCORE — Violations:     10.0 / 10
+  QUANTITATIVE TOTAL:     10.0 / 40
+============================================================
+
+Results saved to results/baselines/test_random.json

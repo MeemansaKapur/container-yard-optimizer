@@ -1,0 +1,20 @@
+{
+  "total_events": 20592,
+  "placement_events": 10385,
+  "retrieval_events": 10207,
+  "total_reshuffles": 6066,
+  "reshuffles_per_retrieval": 0.5943,
+  "reshuffle_percentage": 35.94,
+  "max_reshuffles_single": 4,
+  "retrievals_with_reshuffles": 3668,
+  "hard_constraint_violations": 0,
+  "placement_failures": 0,
+  "errors": 0,
+  "final_yard_count": 6311,
+  "elapsed_sec": 29.69,
+  "score_reshuffles": 8.8,
+  "score_violations": 10.0,
+  "quantitative_score": 18.8,
+  "strategy": "solution.my_strategy.MyStrategy",
+  "data_dir": "data/train"
+}

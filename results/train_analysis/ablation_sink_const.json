@@ -1,0 +1,1 @@
+{"config": {"sink_rate": "const"}, "rpr": 0.5972, "reshuffles": 6096, "violations": 0, "errors": 0, "sec": 55.31, "internal": {"placements": 10385, "fallbacks": 0, "ghost_arrivals": 1333, "overdue_initial": 0, "resyncs": 0}, "truck_mult": 0.955}
