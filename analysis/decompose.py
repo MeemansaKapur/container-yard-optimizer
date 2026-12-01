@@ -8,7 +8,7 @@ For each retrieval, every box above the target is one reshuffle (a blocker).
 Also reports how often dug-out boxes land back on their own stack, and how
 many of our direct blockers never leave the yard.
 
-Usage: python3 -m analysis.decompose [--data-dir data/train]
+Usage: python3 -m analysis.decompose [--data-dir data/train | --set warm_g]
 The simulator is subclassed only to observe; src/ is not modified.
 """
 
@@ -61,7 +61,14 @@ class Observed(Simulator):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=os.path.join(ROOT, "data", "train"))
+    ap.add_argument("--set", default=None, help="check set from analysis.evalkit")
+    ap.add_argument("--cfg", default="{}", help="JSON config overrides")
     a = ap.parse_args()
+    params = None
+    if a.set:
+        a.data_dir = os.path.join(ROOT, "analysis", "out", "sets", a.set)
+        with open(os.path.join(a.data_dir, "params.json")) as f:
+            params = json.load(f)
     if "test" in os.path.abspath(a.data_dir).split(os.sep):
         raise SystemExit("error analysis runs on train only")
     with open(os.path.join(ROOT, "data", "yard_layout.json")) as f:
@@ -71,7 +78,7 @@ def main():
     events = read_events(os.path.join(a.data_dir, "events.jsonl"))
     yard = YardState(layout)
     yard.load_initial_state(init)
-    strat = MyStrategy()
+    strat = MyStrategy(config=json.loads(a.cfg), params=params)
     strat.initialize(layout, init)
     sim = Observed(yard, strat,
                    initial=[c["container_id"] for c in init["containers"]])
@@ -88,6 +95,8 @@ def main():
     never = sum(1 for c in ob if c not in retrieved)
     print(f"our direct blockers that never leave in the data: "
           f"{never}/{len(ob)} ({never / max(len(ob), 1):.1%})")
+    gh = sum(1 for c in ob if c in strat.ghost_ids)
+    print(f"  of which ghosts (known permanent at arrival): {gh}")
     print(f"dug-out boxes put back on their own stack: "
           f"{sim.back_same}/{sim.relocs} ({sim.back_same / max(sim.relocs, 1):.1%})")
 

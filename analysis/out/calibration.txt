@@ -1,0 +1,24 @@
+warm_g: 240 h of data, 6425 starting-yard boxes
+segment                                n P(leave) pred    obs ship pred*    obs truck obs
+0 visits in window / on time         450         0.111  0.178      0.000  0.000     0.178
+0 visits in window / overdue        1033         0.111  0.198      0.000  0.000     0.198
+1 visits in window / on time        1950         0.482  0.593      0.417  0.473     0.120
+1 visits in window / overdue        2384         0.505  0.547      0.444  0.438     0.109
+truck-only / on time                 608         0.165  0.194      0.000  0.000     0.194
+* ship pred ignores truck competition (upper bound)
+warm_g13: 166 h of data, 6216 starting-yard boxes
+segment                                n P(leave) pred    obs ship pred*    obs truck obs
+0 visits in window / on time         590         0.068  0.151      0.000  0.000     0.151
+0 visits in window / overdue        1696         0.068  0.141      0.000  0.000     0.141
+1 visits in window / on time        1396         0.532  0.606      0.498  0.529     0.077
+1 visits in window / overdue        1957         0.481  0.564      0.444  0.491     0.074
+truck-only / on time                 577         0.112  0.151      0.000  0.000     0.151
+* ship pred ignores truck competition (upper bound)
+warm_g7: 312 h of data, 6765 starting-yard boxes
+segment                                n P(leave) pred    obs ship pred*    obs truck obs
+0 visits in window / on time         480         0.143  0.229      0.000  0.000     0.229
+0 visits in window / overdue         916         0.143  0.248      0.000  0.000     0.248
+1 visits in window / on time        2273         0.638  0.677      0.577  0.555     0.122
+1 visits in window / overdue        2454         0.523  0.560      0.444  0.425     0.135
+truck-only / on time                 642         0.231  0.237      0.000  0.000     0.237
+* ship pred ignores truck competition (upper bound)

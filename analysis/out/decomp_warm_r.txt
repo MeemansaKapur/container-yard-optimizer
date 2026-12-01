@@ -1,0 +1,7 @@
+reshuffles 3666, per retrieval 0.7882
+  start-on-start    2045  55.8%
+  our placement      938  25.6%
+  relocated          683  18.6%
+our direct blockers that never leave in the data: 797/938 (85.0%)
+  of which ghosts (known permanent at arrival): 11
+dug-out boxes put back on their own stack: 2700/3666 (73.6%)

@@ -1,10 +1,10 @@
 # Container Yard Placement: Design Document
 
-**Summary.** For each arriving container, MyStrategy estimates how many boxes in each open stack will leave before it, since each would force a reshuffle. A competing-risks model of when and how containers leave supplies the estimates. The container goes where the expected count is lowest, after small corrections. On test: **5,828 reshuffles (0.604 per retrieval), 21.4% fewer than Greedy**, 0 violations, score 18.4 / 40.
+**Summary.** For each arriving container, MyStrategy estimates, with a competing-risks model, how many boxes in each open stack will leave before it (each forces a reshuffle), and picks the stack with the lowest expected count after small corrections. On test: **5,828 reshuffles (0.604 per retrieval), 21.4% fewer than Greedy**, 0 violations, score 18.4 / 40.
 
 ## 1. Approach and why it was chosen
 
-A container x on stack S is dug out once for each box b below it that leaves first. Dug-out boxes mostly go back onto the same stack (71% on train), so these dig-outs add up. Every open stack (up to 1,920) is scored; the cheapest wins, and ties go to the lower stack:
+A container x on stack S is dug out once for each box b below it that leaves first; dug-out boxes mostly return to the same stack (71% on train), so these add up. Every open stack is scored; the cheapest wins, ties to the lower stack:
 
 ```
 cost(S, x) =  Σ_b∈S [ P_≤44h(b before x) + α(b) · P_>44h(b before x) ]   expected dig-outs of x
@@ -25,39 +25,36 @@ cost(S, x) =  Σ_b∈S [ P_≤44h(b before x) + α(b) · P_>44h(b before x) ]   
 
 P(b before x) is computed exactly by walking both boxes' merged timelines, with shared visits handled jointly. A unit test checks that P(b before x) + P(x before b) = 1 to within 1e-12.
 
-**Online updates (past events only).**
-- **Group passes:** once loading reaches a group, waiting boxes of earlier groups have missed. They move to their next visit, and the finished groups' counts sharpen the visit's rate.
-- **Window ends:** a closed window moves every box still waiting on.
-- **Truck pace:** a Gamma–Poisson multiplier, (30 + observed)/(30 + expected), re-estimated every 6 h.
+**Online updates (past events only).** Once loading reaches a group, waiting boxes of earlier groups have missed: they move to their next visit, and the finished groups' counts sharpen the visit's rate. A closed window moves every box still waiting on. A Gamma–Poisson multiplier, (30 + observed)/(30 + expected), tracks the truck pace every 6 h.
 
-**Why this approach.** Beyond its vessel and visit, nothing known at arrival says much about a container's fate (§3), so the task is deciding under uncertainty, not classification. An explicit model handles censoring, correlated loading and the fixed load order. It stays explainable and is fast enough to score every stack. Exact optimisation is ruled out: even offline the relocation problem is NP-hard [4].
+**Why this approach.** Beyond vessel and visit, nothing known at arrival says much about a container's fate (§3), so this is deciding under uncertainty, not classification. An explicit model handles censoring, correlated loading and the load order, stays explainable, and is fast enough to score every stack; exact optimisation is out, as the relocation problem is NP-hard even offline [4].
 
 ## 2. Prior work it draws on
 
 - **Online stacking rules [1]** place containers by departure-time class. This cost keeps that structure, with fitted pairwise probabilities in place of classes.
 - **Category stacking [2]** treats same-category containers as interchangeable. Here that is the same-visit bonus.
 - **Weight-based rules for export containers [3]** follow the loading order. Here shared visits use the observed order: port, then HEAVY → MEDIUM → LIGHT.
-- **Complexity [4]:** the blocks relocation problem is NP-hard.
-- **Cross-entropy search [5]** tuned the weights (§4).
-- **Censoring [6]:** load windows that run past the end of the data are censored, not counted as misses.
+- **Also used:** NP-hardness of the blocks relocation problem [4]; a cross-entropy search for the weights [5] (§4); censoring of load windows that run past the end of the data, not counting them as misses [6].
 
 ## 3. Patterns in the training data
 
-All measured on train with `analysis/fit_params.py` and `analysis/decompose.py`.
+**The data.** Train has 20,592 events (10,385 placements, 10,207 retrievals) and starts with 4,800 boxes in 9,600 slots. The schedule has 18 ship vessels with 1–4 visits each and two truck-only vessels. All findings are from train only (`analysis/fit_params.py`, `analysis/decompose.py`).
 
 | Finding | Evidence | Used for |
 |---|---|---|
 | **Load rate depends on visits remaining** | 0.249 / 0.369 / 0.495 / 0.681 with 3 / 2 / 1 / 0 visits to come, close to 1/(rem+1). Spread around c(rem) is small: κ = 18.3, against 6.8 for one pooled rate | Prior from the published schedule; works for vessels never seen loading |
-| **`departure_time` is a weak guide** | Of 9,052 placed non-ghost boxes whose `departure_time` matches a visit, 8,882 name the first upcoming one, but only 39% leave on it. Overall: 48% ship, 17% truck, 35% still in the yard at the end | Visits are chances |
+| **`departure_time` is a weak guide** | Of 9,052 placed non-ghost boxes whose `departure_time` matches a visit, 8,882 name the first upcoming one, but only 39% leave on it (overall 48% ship, 17% truck, 35% still in the yard at the end) | Visits are chances |
 | **Load order is fixed** | Ports alphabetical in 19 / 19 windows; 0 weight-order violations in 5,667 consecutive load pairs | Exact order at shared visits |
 | **Truck pickups follow time in yard** | Placed: 2.4–3.3 per 1,000 h for 48 h, then 0.6–0.7. Starting yard: 0.2–0.8 | Piecewise hazard |
 | **Little else predicts fate** | Within a vessel, port and weight move the ship share no more than noise (0.022 / 0.020 against 0.026–0.028); source slightly more (0.031 against 0.023) | No classifier |
 | **Ghosts** | Each ID is retrieved once. 1,333 placements (12.8%) had their retrieval *before* arrival; the simulator skips it and they never leave | Flagged as permanent |
-| **Where reshuffles come from** (MyStrategy, train) | 52.5% our placements, 25.3% starting-yard boxes on each other, 22.2% boxes moved by earlier dig-outs. 67% of our direct blockers are still in the yard when the data ends | Limited headroom (§7) |
+| **Where reshuffles come from** (MyStrategy) | Fresh train run: 52.5% ours, 25.3% starting-yard on starting-yard, 22.2% moved by dig-outs. Test-like warm starts (§4): **55–64% starting-yard on starting-yard**, 22–27% ours, and 85–87% of our blockers never leave (almost none are ghosts) | Limited headroom (§7) |
 
 ## 4. Key design decisions, trade-offs and rejected alternatives
 
-**Weights.** The weights come from an earlier tuning round: a cross-entropy search [5] on five train-derived checks. One was an out-of-sample split (fit on days 1–10, score days 11–20). The other four were warm starts: a Greedy- or Random-filled yard replayed from day 7, 10 or 13, with parameters fitted only up to that day. That harness is not in this repository. What the repository does measure is the ablation below: each component off on the full train run. It is in-sample, so it shows direction, not an unbiased size.
+**Checks.** `analysis/evalkit.py` builds five train-derived checks: an out-of-sample split (fit days 1–10, score days 11–20) and four warm starts imitating test's starting yard (a Greedy- or Random-filled yard exported at day 7, 10 or 13, then replayed with parameters fitted up to that day). The strategy scores **0.7711** (seeds 1–2) and 0.7723 (fresh seeds 3–4). The tie-break alone moves single checks by up to 0.011, so mean differences under about 0.005 are noise.
+
+**Weights** come from an earlier cross-entropy search [5] on checks built the same way. The ablation below switches each component off on the full train run; being in-sample, it shows direction, not size.
 
 | Change (train; full strategy = 0.5943) | Reshuffles / retrieval | Difference |
 |---|---|---|
@@ -70,27 +67,31 @@ All measured on train with `analysis/fit_params.py` and `analysis/decompose.py`.
 | Gap, height, same-visit, landing-risk and sink terms all off | 0.6339 | +0.0396 |
 
 **Decisions and trade-offs.**
-- **Score every stack**, not a shortlist. Caching keeps a full scan to about 5 ms.
-- **Rate by visits remaining**, not per vessel. It pools data and covers unseen vessels.
-- **α < 1** gives up some accuracy on long-staying boxes for robustness where the model is weakest.
-- **One κ for all levels.** Per-level estimates rest on a few visits each (rem = 3 alone gives 235).
-- **Ghosts are scored like any arrival.** The risk of each box below a ghost is that box's own discounted chance of leaving.
+- **Score every stack**, not a shortlist; caching keeps a full scan to about 5 ms.
+- **Rate by visits remaining**, not per vessel: it pools data and covers unseen vessels.
+- **α < 1** trades some accuracy on long-staying boxes for robustness where the model is weakest.
+- **One κ for all levels:** per-level estimates rest on a few visits each (rem = 3 alone gives 235).
 
 **Rejected alternatives.**
 - **Trusting `departure_time` as exact:** only 39% of boxes leave on the named visit.
 - **A fate classifier:** too little signal (§3).
 - **Monte-Carlo lookahead with `snapshot()`/`restore()`:** sampling our own model adds nothing over the exact pair calculation, at far higher cost.
+- **Re-fitting starting-yard truck rates on mid-run yards** (tried after the test run, on the checks only). The model under-predicts their truck pickups (11% predicted, 18–20% observed for boxes with no ship visit left on warm_g; `analysis/calibration.py`), but a refitted table did not improve decisions (0.7720 against 0.7723 on fresh seeds). Not adopted.
 
-**Safety.**
-- Each position is re-checked with `is_position_valid`. An error or invalid choice falls back to the lowest stack. A unit test covers this path; train used it 0 times.
-- The yard mirror is re-read from `YardState` after every dig-out.
-- Standard library only; UTC timestamps.
+**Safety and the rules.** Each position is re-checked with `is_position_valid`; an error or invalid choice falls back to the lowest stack (used 0 times on train). The strategy sees only the schedule, the starting yard and past events, never the event file. `src/` is unmodified; standard-library Python; UTC timestamps.
+
+**Unit tests** (16, all passing; `tests/test_my_strategy.py`). They check:
+- **no look-ahead:** placements on a prefix of the events equal the same placements in a longer run
+- **the probability engine:** pair complementarity, value ranges, load order and ghosts
+- **online updates:** window ends, group passes and the truck pace
+- **the strategy:** valid positions, the mirror in sync after dig-outs, the sink matching the simulator's slot, every weight affecting decisions, and the fallback path
+- **the fit:** it refuses the test set
 
 ## 5. Time and space complexity per placement decision
 
 S ≤ 1,920 open stacks, h ≤ 5 tiers, B ≈ 10–15 timeline breakpoints per pair, N ≈ 5–7k containers.
-- **Time:** the worst case is O(S · h · B), about 1.4 × 10⁵ operations. In practice a decision is two O(S) passes (find each block's sink, then score), mostly cache hits. Pair probabilities are cached by container type, and stack scores by (contents, arrival type); both refresh every 2 simulated hours or when beliefs change. Measured on test: 46 s for 19,508 events, about 4.7 ms per placement including simulator work.
-- **Bookkeeping:** O(V) per event to check for closed windows (V = 20 vessels). O(N) at window ends, group passes and the 6-hourly truck update. O(block) for a mirror re-read after a dig-out.
+- **Time:** the worst case is O(S · h · B), about 1.4 × 10⁵ operations. In practice a decision is two O(S) passes (find each block's sink, then score), mostly cache hits: pairs are cached by container type and stack scores by (contents, arrival type), refreshed every 2 simulated hours or when beliefs change. Measured on test: 46 s for 19,508 events, about 4.7 ms per placement including simulator work.
+- **Bookkeeping:** O(V) per event (V = 20 vessels); O(N) at window ends, group passes and truck updates; O(block) to re-read the mirror after a dig-out.
 - **Space:** O(N + S + cached pairs).
 
 ## 6. Results against the baselines
@@ -105,19 +106,20 @@ S ≤ 1,920 open stacks, h ≤ 5 tiers, B ≈ 10–15 timeline breakpoints per p
 
 - On test, MyStrategy makes 21.4% fewer reshuffles than Greedy and 28.6% fewer than Random.
 - It had 0 constraint violations, 0 errors and 0 placement failures; the reshuffle score is 8.4 / 30.
+- **Context.** The scorer's comments expect Greedy at about 0.71 and departure-time rules at 0.30–0.40. Here Greedy measures 0.769, and in test-like yards over half of all reshuffles are fixed by the starting yard (§3), so those levels are out of reach.
 - **Test use:** MyStrategy ran on test exactly once, after the code was frozen (hashes in `results/frozen_solution.sha1`). Greedy and Random ran once each for this table. No decision used a test result, and the fitting and analysis scripts refuse the test directory.
 
 ## 7. Limitations and next steps
 
-- **Irreducible chance.** Which boxes a visit takes, when trucks come and which boxes never leave can't be known at arrival. Two-thirds of our direct blockers were still in the yard when the data ended.
-- **A fixed floor.** A quarter of train reshuffles come from the starting yard's own stacking, which no placement can change.
-- **Quirks.** Ghost handling relies on retrievals recorded before arrival, a data error in a real terminal. The relocation terms exploit this simulator's fixed relocation rule.
-- **In-sample evidence.** The ablation uses the fitted days, and the weights were tuned on checks built from the same 20 days.
+- **Irreducible chance.** Which boxes a visit takes, when trucks come and which never leave can't be known at arrival.
+- **A fixed floor.** In test-like yards, more than half of all reshuffles are starting-yard boxes blocking each other, which no placement can change (a quarter on a fresh train run).
+- **Quirks.** Ghost handling relies on retrievals recorded before arrival (a data error in a real terminal); the relocation terms exploit this simulator's fixed relocation rule.
+- **Shared evidence.** The ablation uses the fitted days, and all five checks are built from train's same 20 days.
 
 **Next steps.**
 1. Plan each ship's discharge burst as one assignment problem.
 2. Detect starting-yard boxes that will almost surely stay, as a safe base for ghosts and long-stay boxes.
-3. Rebuild the warm-start checks here, with held-out seeds and a train-calibrated synthetic generator, so that small gains can be confirmed out of sample.
+3. Add more independent checks (other cut days, a train-calibrated synthetic generator) to bring the noise floor below 0.005.
 
 ## References
 

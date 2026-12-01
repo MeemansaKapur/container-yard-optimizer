@@ -1,5 +1,23 @@
 # Container Yard Placement — Technical Assessment
 
+## Submission
+
+| What | Where |
+|---|---|
+| Strategy (Python, standard library only) | `solution/my_strategy.py` (`MyStrategy`), `solution/belief.py`, `solution/params.json` |
+| Design document | `docs/design.md` |
+| Test-set output | `results/results.json`, `results/test_run.log` (see `results/README.md`) |
+| Unit tests | `tests/test_my_strategy.py`: `python -m unittest tests.test_my_strategy -v` |
+| Train-only analysis | `analysis/` (fit, check sets, ablations, error analysis) |
+
+Run exactly as required:
+
+```bash
+python -m src.run --strategy solution.my_strategy.MyStrategy --data-dir data/test -o results/results.json -v
+```
+
+Test result: 0.6041 reshuffles per retrieval (5,828 reshuffles), 0 violations, 18.4 / 40 (Greedy: 0.7687). `src/` is unmodified.
+
 ## Quick Start
 
 ```bash

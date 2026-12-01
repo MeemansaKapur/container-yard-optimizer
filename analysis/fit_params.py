@@ -3,6 +3,9 @@
   * remaining-visits load-rate table c(rem) and Beta concentration kappa(rem)
   * piecewise-constant truck hazards (placed / starting-yard / truck-only)
   * prints the data checks quoted in docs/design.md
+  * prints (and with --keep-mixed stores) truck hazards for a mid-run yard:
+    boxes in the yard at cut days, clock from the cut (tested and rejected
+    as a starting-yard table; see docs/design.md section 4)
 
 Usage:  python3 -m analysis.fit_params [--until-day N] [--out PATH]
 """
@@ -17,6 +20,7 @@ from solution.belief import (Schedule, parse_ts, load_group, port_rank,
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BREAKS = [0, 12, 24, 48, 96, 168, 336]
+MIX_CUTS = [3, 5, 7, 10, 13]   # train days at which the yard is "frozen"
 
 
 def load(data_dir):
@@ -47,7 +51,7 @@ def add_exposure(expo, a0, a1):
             expo[j] += ov
 
 
-def fit(data_dir, sched_path, until_day=None, verbose=True):
+def fit(data_dir, sched_path, until_day=None, verbose=True, keep_mixed=False):
     with open(sched_path) as f:
         sched = Schedule(json.load(f))
     init, events = load(data_dir)
@@ -192,13 +196,46 @@ def fit(data_dir, sched_path, until_day=None, verbose=True):
     if truck["initial_truckonly"] is None:
         truck["initial_truckonly"] = truck["initial"]
 
+    # "mixed" tables: boxes of every age in the yard at a cut day, clock from
+    # the cut. This is what a strategy faces at a mid-run start (as at test
+    # start): unknown-history boxes, many of them recent arrivals.
+    cuts = [d for d in MIX_CUTS if t0 - (t0 % 24.0) + 24.0 * d <= t_end - 48.0]
+    mix = {n: ([0] * len(BREAKS), [0.0] * len(BREAKS))
+           for n in ("mixed", "mixed_truckonly")}
+    for d in cuts:
+        tc = t0 - (t0 % 24.0) + 24.0 * d
+        for r in rec.values():
+            if r["out"] == "ghost":
+                continue
+            arr = r["arr"] if r["arr"] is not None else t0
+            stop = r["tout"] if r["out"] is not None else t_end
+            if arr >= tc or stop <= tc:
+                continue            # not in the yard at the cut
+            ev, ex = mix["mixed_truckonly" if r["vessel"] in truck_only
+                         else "mixed"]
+            add_exposure(ex, 0.0, stop - tc)
+            if r["out"] == "TRUCK_DLVR":
+                ev[piece(r["tout"] - tc)] += 1
+    for name, (ev, ex) in mix.items():
+        if sum(ex) < 2000.0:
+            truck[name] = None
+            continue
+        rates = []
+        for j in range(len(BREAKS)):
+            rates.append(ev[j] / ex[j] if ex[j] >= 200.0
+                         else (rates[-1] if rates else 0.0))
+        truck[name] = rates
+    truck["mixed_cuts"] = cuts
+    mixed_tables = {k: truck.pop(k) for k in ("mixed", "mixed_truckonly",
+                                               "mixed_cuts")}
+
     params = {
         "fit": {"data_dir": os.path.relpath(data_dir, ROOT),
                 "until_day": until_day},
         "rem": {"c": {str(k): round(v, 5) for k, v in c_rem.items()},
                 "kappa": {str(k): round(v, 3) for k, v in k_rem.items()},
                 "kappa_all": round(k_all, 3)},
-        "truck": truck,
+        "truck": dict(truck, **mixed_tables) if keep_mixed else truck,
         "truck_only": sorted(truck_only),
     }
 
@@ -215,8 +252,9 @@ def fit(data_dir, sched_path, until_day=None, verbose=True):
         # naive pooled kappa (no rem split) for comparison
         kk = kappa(all_lst, pooled)
         print(f"  pooled rate {pooled:.3f}, kappa without rem split: {kk:.1f}")
-        for name in ("placed", "initial", "initial_truckonly", "placed_truckonly"):
-            r = truck[name]
+        for name in ("placed", "initial", "initial_truckonly", "placed_truckonly",
+                     "mixed", "mixed_truckonly"):
+            r = truck.get(name, mixed_tables.get(name))
             if r:
                 print(f"  truck {name:18s} per 1000h: "
                       + " ".join(f"{1000 * x:.2f}" for x in r))
@@ -312,12 +350,13 @@ def main():
     ap.add_argument("--schedule", default=os.path.join(ROOT, "data",
                                                        "vessel_schedule.json"))
     ap.add_argument("--until-day", type=int, default=None)
+    ap.add_argument("--keep-mixed", action="store_true")
     ap.add_argument("--out", default=os.path.join(ROOT, "solution",
                                                   "params.json"))
     a = ap.parse_args()
     if "test" in os.path.abspath(a.data_dir).split(os.sep):
         raise SystemExit("refusing to fit on the test set")
-    params = fit(a.data_dir, a.schedule, a.until_day)
+    params = fit(a.data_dir, a.schedule, a.until_day, keep_mixed=a.keep_mixed)
     with open(a.out, "w") as f:
         json.dump(params, f, indent=2)
     print(f"wrote {a.out}")
